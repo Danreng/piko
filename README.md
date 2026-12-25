@@ -1,6 +1,6 @@
 # Piko — tu asistente tamagotchi para Windows
 
-<p align="center"><img src="docs/piko.png" alt="Piko" width="280"></p>
+<p align="center"><img src="docs/piko-logo.png" alt="Piko" width="360"></p>
 
 **Piko es una asistente inteligente estilo tamagotchi para Windows**: una
 robotita rosa de voz femenina en español —configurable a otros idiomas—
