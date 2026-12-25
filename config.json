@@ -1,0 +1,21 @@
+{
+  "location": "",
+  "obscura_path": "",
+  "programs": {
+    "bloc de notas": "C:\\Windows\\System32\\notepad.exe",
+    "brave": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "explorador": "C:\\Windows\\explorer.exe"
+  },
+  "search_roots": [
+    "%USERPROFILE%\\Documents",
+    "%USERPROFILE%\\Downloads",
+    "%USERPROFILE%\\Desktop"
+  ],
+  "folders": {},
+  "websites": {
+    "chatgpt": "https://chatgpt.com",
+    "claude": "https://claude.ai",
+    "grok": "https://grok.com",
+    "youtube": "https://www.youtube.com"
+  }
+}

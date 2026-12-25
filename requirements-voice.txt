@@ -1,0 +1,3 @@
+# Fase 2 (voz en tiempo real con Pipecat). No hace falta para probar el núcleo.
+# Verifica los extras vigentes en https://docs.pipecat.ai antes de instalar.
+pipecat-ai[gemini,whisper,kokoro,silero,webrtc]>=0.0.90
