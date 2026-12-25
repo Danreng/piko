@@ -28,7 +28,9 @@ que cualquiera pueda probarla en minutos.
 |---|---|
 | ![Ventana de Piko](docs/piko-ventana.png) | ![Piko esperando su nombre](docs/piko-escuchando.png) |
 
-![Interfaz de Piko en Windows](docs/piko-interfaz.png)
+| Modo mini flotante |
+|---|
+| ![Modo mini flotante](docs/piko-mini.png) |
 
 ## Qué hace
 
