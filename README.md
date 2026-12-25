@@ -2,11 +2,25 @@
 
 ![Piko](docs/piko.png)
 
-Piko es un mini asistente de escritorio con personalidad de tamagotchi:
-una robotita rosa que vive en una ventanita flotante estilo Clippy, te
-escucha, te responde con voz y puede abrir programas, buscar en la web
-y ayudarte con tareas del PC. Tiene ánimo, energía y amistad que cambian
-según cómo la trates.
+**Piko es una asistente inteligente estilo tamagotchi para Windows**: una
+robotita rosa de voz femenina en español —configurable a otros idiomas—
+que vive en una mini ventana flotante personalizable, al estilo del
+clásico Clippy pero con cerebro moderno. Te escucha, te responde en voz
+y en texto, y te ayuda con las tareas del PC: abrir programas y páginas,
+buscar información actual, consultar el clima y acompañarte mientras
+trabajas.
+
+No es un chatbot más en una pestaña: Piko tiene **ánimo, energía y
+amistad** que cambian según cómo la trates, una cara LED que reacciona
+cuando escucha, piensa, habla o duerme, y un modo mini en el que se
+queda flotando en una esquina hasta que la necesitas. Todo corre en tu
+propia máquina: tu clave vive solo en tu archivo local y las acciones
+sobre el PC funcionan con una lista blanca que tú controlas.
+
+Su potencial está en crecer contigo: hoy conversa, escucha y actúa sobre
+tu escritorio; en el roadmap vienen la palabra de activación nativa
+«Piko», el arranque automático con Windows y un instalador firmado para
+que cualquiera pueda probarla en minutos.
 
 ## Qué hace
 
