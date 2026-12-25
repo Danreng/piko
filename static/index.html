@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piko — tu tamagotchi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { background: linear-gradient(165deg, #1c2422 0%, #101614 55%, #0c100f 100%);
+         color: #eef4f1; height: 100vh; display: flex; flex-direction: column;
+         overflow: hidden; user-select: none; border-radius: 26px;
+         border: 1.5px solid rgba(110,231,183,.55);
+         box-shadow: inset 0 0 0 1px rgba(236,44,122,.25),
+                     inset 0 0 34px rgba(110,231,183,.10),
+                     0 0 22px rgba(110,231,183,.28); }
+  header { padding: 12px 14px 2px; position: relative; }
+  #topbar { display: flex; align-items: center; gap: 8px; }
+  #dot { width: 9px; height: 9px; border-radius: 50%; background: #ff5a5a;
+         box-shadow: 0 0 8px rgba(255,90,90,.8); flex-shrink: 0; }
+  header h1 { flex: 1; }
+  #menu-btn { background: rgba(255,255,255,.08); color: #eef4f1;
+              border: 1px solid rgba(110,231,183,.35); box-shadow: none;
+              width: 38px; height: 38px; padding: 0; font-size: 17px; }
+  #menu { display: none; position: absolute; top: 56px; right: 12px; z-index: 9;
+          background: rgba(24,32,29,.97); border-radius: 18px; padding: 14px;
+          border: 1px solid rgba(110,231,183,.4);
+          box-shadow: 0 14px 34px rgba(0,0,0,.5),
+                      0 0 18px rgba(110,231,183,.22);
+          flex-direction: column; gap: 10px; min-width: 210px; }
+  #menu.open { display: flex; }
+  #menu .row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  #menu small { color: #9fb8ae; }
+  /* Onda de voz */
+  #wave { display: flex; align-items: center; gap: 3px; height: 26px;
+          padding: 0 16px; }
+  #wave span { width: 4px; border-radius: 3px; background: #6ee7b7;
+               height: 6px; opacity: .35; transition: height .12s; }
+  #wave.active span { opacity: 1; animation: wavebar .7s ease-in-out infinite; }
+  #wave span:nth-child(2) { animation-delay: .1s; }
+  #wave span:nth-child(3) { animation-delay: .2s; }
+  #wave span:nth-child(4) { animation-delay: .3s; }
+  #wave span:nth-child(5) { animation-delay: .15s; }
+  #wave span:nth-child(6) { animation-delay: .25s; }
+  @keyframes wavebar { 0%,100% { height: 6px; } 50% { height: 22px; } }
+  header h1 { font-size: 18px; letter-spacing: .4px; }
+  header small { color: #9fb8ae; }
+  /* --- Avatar --- */
+  #stage { display: flex; flex-direction: column; align-items: center; padding: 4px; }
+  #pet { width: 128px; height: 144px; position: relative;
+         animation: bob 2.6s ease-in-out infinite; transition: filter .4s;
+         filter: drop-shadow(0 16px 28px rgba(233,30,99,.35)); }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+  #pet.happy { animation-duration: 1.1s; }
+  #pet.sleepy { filter: saturate(.55) brightness(.85)
+                drop-shadow(0 16px 28px rgba(233,30,99,.2));
+                animation-duration: 4.5s; }
+  #pet.sad { filter: saturate(.65) drop-shadow(0 16px 28px rgba(233,30,99,.2)); }
+  #pet.thinking { animation: bob 2.6s ease-in-out infinite, wiggle .5s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { rotate: -2deg } 50% { rotate: 2deg } }
+  #pet svg { width: 100%; height: 100%; overflow: visible; }
+  .expr { display: none; }
+  #pet.idle .expr-idle, #pet.happy .expr-happy, #pet.sad .expr-sad,
+  #pet.sleepy .expr-sleepy, #pet.thinking .expr-thinking { display: block; }
+  #pet:not(.idle):not(.happy):not(.sad):not(.sleepy):not(.thinking) .expr-idle { display: block; }
+  .led { fill: #ffe3ee; }
+  #pet.listening .phones { fill: #6ee7b7; }
+  .arm-l { transform-origin: 68px 141px; animation: sway-l 2.6s ease-in-out infinite; }
+  .arm-r { transform-origin: 102px 141px; animation: sway-r 2.6s ease-in-out infinite; }
+  @keyframes sway-l { 0%,100% { transform: rotate(7deg); } 50% { transform: rotate(-9deg); } }
+  @keyframes sway-r { 0%,100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+  #pet.happy .arm-l, #pet.happy .arm-r { animation-duration: .55s; }
+  #pet.speaking .arm-l, #pet.speaking .arm-r { animation-duration: .8s; }
+  #pet.sleepy .arm-l, #pet.sleepy .arm-r { animation-duration: 5s; }
+  #pet.speaking .mouth-led { animation: talk .28s ease-in-out infinite;
+                             transform-origin: 85px 92px; }
+  @keyframes talk { 0%,100% { transform: scaleY(.4) } 50% { transform: scaleY(1.4) } }
+  /* --- Estado: anillos circulares compactos --- */
+  #rings { display: flex; gap: 14px; margin-top: 6px; }
+  .ring { text-align: center; font-size: 10px; color: #cfc6f5; }
+  .ring svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+  .ring .track-c { fill: none; stroke: #352c5e; stroke-width: 5; }
+  .ring .fill-c { fill: none; stroke-width: 5; stroke-linecap: round;
+                  stroke-dasharray: 113; stroke-dashoffset: 113;
+                  transition: stroke-dashoffset .6s; }
+  #ring-mood { stroke: #ffd166; } #ring-energy { stroke: #6ee7b7; }
+  #ring-friend { stroke: #ff8fa3; }
+  #particles { position: relative; height: 0; }
+  .particle { position: absolute; bottom: 6px; font-size: 15px;
+              animation: float-up 2.4s ease-out forwards; pointer-events: none; }
+  @keyframes float-up {
+    0% { opacity: 0; transform: translateY(0) scale(.7); }
+    20% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-70px) scale(1.15) rotate(12deg); }
+  }
+  body.mini header, body.mini #rings, body.mini #chat,
+  body.mini #wave, body.mini form { display: none; }
+  body.mini #stage { padding-top: 14px; }
+  body.mini { border-radius: 0; cursor: grab; background: transparent;
+              border: none; box-shadow: none; }
+  #mini-btn { background: rgba(255,255,255,.08); color: #eef4f1;
+              border: 1px solid rgba(110,231,183,.35); box-shadow: none;
+              width: 38px; height: 38px; padding: 0; font-size: 15px; }
+  /* --- Chat --- */
+  #chat::-webkit-scrollbar { display: none; }
+  #chat { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 18px; display: flex;
+          flex-direction: column; gap: 8px; width: min(640px, 100%); margin: 0 auto; }
+  .msg { max-width: 82%; flex-shrink: 0; padding: 10px 14px; border-radius: 20px; line-height: 1.45;
+         white-space: pre-wrap; word-break: break-word; }
+  .me { align-self: flex-end; background: #e8e6df; color: #1c2422;
+        border-bottom-right-radius: 6px; }
+  .pet { align-self: flex-start; background: #26332f; color: #eef4f1;
+         border: 1px solid rgba(110,231,183,.18);
+         border-bottom-left-radius: 6px; }
+  form { display: flex; gap: 6px; padding: 10px 10px 14px;
+         width: 100%; margin: 0 auto; }
+  form button { padding: 0 14px; flex-shrink: 0; }
+  form input { min-width: 0; }
+  input { flex: 1; padding: 13px 16px; border-radius: 99px;
+          border: 1px solid rgba(110,231,183,.35);
+          background: rgba(255,255,255,.06); color: inherit;
+          font-size: 15px; outline: none; }
+  input:focus { border-color: rgba(110,231,183,.8);
+                box-shadow: 0 0 12px rgba(110,231,183,.35); }
+  button { padding: 0 18px; border: 0; border-radius: 99px; cursor: pointer;
+           background: #ec2c7a; color: #fff; font-weight: 700; font-size: 15px;
+           box-shadow: 0 0 14px rgba(236,44,122,.45); }
+  form button[type="submit"], form > button:last-child {
+           background: linear-gradient(180deg, rgba(167,243,208,.95),
+                       rgba(52,211,153,.85) 45%, rgba(16,150,105,.95));
+           color: #06351f; border: 1px solid rgba(209,250,229,.8);
+           box-shadow: 0 5px 0 #0a6b47, 0 10px 18px rgba(0,0,0,.45),
+                       inset 0 1px 0 rgba(255,255,255,.85),
+                       0 0 16px rgba(110,231,183,.45);
+           transition: transform .07s, box-shadow .07s; }
+  form > button:last-child:active {
+           transform: translateY(4px);
+           box-shadow: 0 1px 0 #0a6b47, 0 4px 8px rgba(0,0,0,.45),
+                       inset 0 1px 0 rgba(255,255,255,.85),
+                       0 0 20px rgba(110,231,183,.65); }
+  #mic { background: rgba(255,255,255,.08); color: #eef4f1;
+         border: 1px solid rgba(110,231,183,.35); box-shadow: none; }
+  #mic.listening { background: #6ee7b7; color: #123528;
+                   box-shadow: 0 0 16px rgba(110,231,183,.6); }
+  #voicebar { display: flex; flex-wrap: wrap; justify-content: center;
+              gap: 6px; align-items: center; margin-top: 6px;
+              font-size: 12px; color: #cfc6f5; }
+  #voicebar button, #voicebar select { padding: 5px 9px; font-size: 12px; }
+  #voice { background: #1d1736; color: inherit; border: 1px solid #453a7d;
+           border-radius: 99px; padding: 7px 12px; outline: none; }
+  #continuous, #wake { background: #352c5e; color: #f2eefc; border: 1px solid #453a7d;
+                border-radius: 99px; padding: 7px 12px; cursor: pointer; }
+  #continuous.on, #wake.on { background: #6ee7b7; color: #123528; }
+</style>
+</head>
+<body>
+<header data-tauri-drag-region>
+  <div id="topbar" data-tauri-drag-region>
+    <span id="dot" data-tauri-drag-region></span>
+    <h1 data-tauri-drag-region>En línea con Piko</h1>
+    <button type="button" id="mini-btn" title="Modo mini Clippy">🗕</button>
+    <button type="button" id="menu-btn" title="Opciones">☰</button>
+  </div>
+  <div id="listen-status" data-tauri-drag-region style="text-align:center;font-size:12px;color:#9fb8ae;min-height:32px;margin-top:4px;padding:0 12px;line-height:1.3"></div>
+  <div id="menu">
+    <div class="row">🧠 <small id="brain">conectando…</small></div>
+    <div class="row"><label for="voice">🗣️ Voz</label>
+      <select id="voice">
+        <option value="es-VE-PaolaNeural">Paola · Venezuela</option>
+        <option value="es-MX-DaliaNeural">Dalia · México</option>
+        <option value="es-ES-ElviraNeural">Elvira · España</option>
+        <option value="es-CO-SalomeNeural">Salomé · Colombia</option>
+      </select>
+    </div>
+    <button type="button" id="wake" title="Solo responde si empiezas diciendo Piko">👂 «Piko»: no</button>
+    <button type="button" id="continuous" title="Conversación continua: Piko escucha, responde y vuelve a escuchar sin tocar el micrófono">🔁 Continua: no</button>
+  </div>
+</header>
+
+<div id="stage">
+  <div id="pet" class="idle" data-tauri-drag-region title="Arrástrame · doble clic para abrir el chat">
+    <svg viewBox="0 0 170 190" aria-label="Piko">
+      <defs>
+        <radialGradient id="bodyGrad" cx="35%" cy="28%" r="85%">
+          <stop offset="0%" stop-color="#ff7eb0"/>
+          <stop offset="55%" stop-color="#ec2c7a"/>
+          <stop offset="100%" stop-color="#b3124f"/>
+        </radialGradient>
+        <radialGradient id="screenGrad" cx="38%" cy="30%" r="85%">
+          <stop offset="0%" stop-color="#2b2438"/>
+          <stop offset="100%" stop-color="#0d0a14"/>
+        </radialGradient>
+        <linearGradient id="phoneGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe0ea"/>
+          <stop offset="100%" stop-color="#e8a7bd"/>
+        </linearGradient>
+      </defs>
+      <!-- cuerpo -->
+      <rect x="62" y="128" width="46" height="42" rx="20" fill="url(#bodyGrad)"/>
+      <ellipse cx="76" cy="140" rx="10" ry="6" fill="rgba(255,255,255,.35)"/>
+      <g class="arm arm-l"><rect x="34" y="134" width="36" height="15" rx="7.5" fill="url(#bodyGrad)"/></g>
+      <g class="arm arm-r"><rect x="100" y="134" width="36" height="15" rx="7.5" fill="url(#bodyGrad)"/></g>
+      <!-- cabeza -->
+      <circle cx="85" cy="78" r="58" fill="url(#bodyGrad)"/>
+      <ellipse cx="62" cy="44" rx="20" ry="11" fill="rgba(255,255,255,.38)"
+               transform="rotate(-24 62 44)"/>
+      <!-- pantalla -->
+      <circle cx="85" cy="78" r="42" fill="url(#screenGrad)"/>
+      <ellipse cx="66" cy="52" rx="15" ry="8" fill="rgba(255,255,255,.14)"
+               transform="rotate(-24 66 52)"/>
+      <!-- auriculares -->
+      <path d="M32 78 a53 53 0 0 1 106 0" fill="none" stroke="#f3c6d3"
+            stroke-width="9" stroke-linecap="round"/>
+      <ellipse class="phones" cx="27" cy="82" rx="15" ry="24" fill="url(#phoneGrad)"/>
+      <ellipse class="phones" cx="143" cy="82" rx="15" ry="24" fill="url(#phoneGrad)"/>
+      <!-- expresiones LED pixeladas -->
+      <g class="expr expr-idle">
+        <g class="led"><rect x="58" y="62" width="7" height="7"/><rect x="67" y="62" width="7" height="7"/><rect x="58" y="71" width="7" height="7"/><rect x="67" y="71" width="7" height="7"/><rect x="58" y="80" width="7" height="7"/><rect x="67" y="80" width="7" height="7"/></g>
+        <g class="led"><rect x="96" y="62" width="7" height="7"/><rect x="105" y="62" width="7" height="7"/><rect x="96" y="71" width="7" height="7"/><rect x="105" y="71" width="7" height="7"/><rect x="96" y="80" width="7" height="7"/><rect x="105" y="80" width="7" height="7"/></g>
+      </g>
+      <g class="expr expr-happy" fill="none" stroke="#ffe3ee" stroke-width="6" stroke-linecap="round">
+        <path d="M54 78 q12 -14 24 0"/><path d="M92 78 q12 -14 24 0"/>
+      </g>
+      <g class="expr expr-sad" fill="none" stroke="#ffe3ee" stroke-width="6" stroke-linecap="round">
+        <path d="M54 66 q12 10 24 2"/><path d="M92 68 q12 8 24 -2"/>
+      </g>
+      <g class="expr expr-sleepy" stroke="#ffe3ee" stroke-width="6" stroke-linecap="round">
+        <line x1="56" y1="74" x2="76" y2="74"/><line x1="94" y1="74" x2="114" y2="74"/>
+      </g>
+      <g class="expr expr-thinking">
+        <g class="led"><rect x="60" y="66" width="7" height="7"/><rect x="69" y="66" width="7" height="7"/><rect x="60" y="75" width="7" height="7"/></g>
+        <g class="led"><rect x="98" y="66" width="7" height="7"/><rect x="98" y="75" width="7" height="7"/><rect x="107" y="75" width="7" height="7"/></g>
+      </g>
+      <!-- boca LED -->
+      <rect class="mouth-led led" x="76" y="96" width="18" height="6" rx="3"/>
+    </svg>
+  </div>
+  <div id="particles"></div>
+  <div id="rings">
+    <div class="ring"><svg viewBox="0 0 44 44"><circle class="track-c" cx="22" cy="22" r="18"/><circle class="fill-c" id="ring-mood" cx="22" cy="22" r="18"/></svg><div>Ánimo</div></div>
+    <div class="ring"><svg viewBox="0 0 44 44"><circle class="track-c" cx="22" cy="22" r="18"/><circle class="fill-c" id="ring-energy" cx="22" cy="22" r="18"/></svg><div>Energía</div></div>
+    <div class="ring"><svg viewBox="0 0 44 44"><circle class="track-c" cx="22" cy="22" r="18"/><circle class="fill-c" id="ring-friend" cx="22" cy="22" r="18"/></svg><div>Amistad</div></div>
+  </div>
+</div>
+
+<div id="chat"></div>
+
+<div id="wave"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<form id="form">
+  <button type="button" id="mic" title="Hablar (voz del navegador, prueba rápida)">🎙️</button>
+  <input id="input" placeholder="Háblale a Piko… prueba «qué hora es» o «abre brave»" autocomplete="off">
+  <button>Enviar</button>
+</form>
+
+<script>
+const pet = document.getElementById('pet'), chat = document.getElementById('chat');
+const input = document.getElementById('input');
+// En navegador usa el mismo host; en la ventana Tauri, el servidor local.
+const API_BASE = location.protocol.startsWith('http') &&
+                 location.hostname === '127.0.0.1'
+  ? '' : 'http://127.0.0.1:18765';
+const ws = new WebSocket(
+  (API_BASE ? 'ws://127.0.0.1:18765' : `ws://${location.host}`) + '/ws');
+
+function setFace(face) {
+  const keep = ['listening', 'speaking'].filter(c => pet.classList.contains(c));
+  pet.className = [face, ...keep].join(' ');
+}
+let lastFriend = null;
+function spawnParticles(symbol, count) {
+  const box = document.getElementById('particles');
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'particle'; el.textContent = symbol;
+    el.style.left = (Math.random() * 90 - 45) + 'px';
+    el.style.animationDelay = (i * 0.25) + 's';
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 3200 + i * 250);
+  }
+}
+function setBars(s) {
+  if (lastFriend !== null && s.friendship > lastFriend + 0.5) {
+    spawnParticles('💗', 3);
+  }
+  lastFriend = s.friendship;
+  const set = (id, v) => {
+    document.getElementById(id).style.strokeDashoffset =
+      113 - 113 * Math.max(0, Math.min(100, v)) / 100;
+  };
+  set('ring-mood', s.mood); set('ring-energy', s.energy);
+  set('ring-friend', s.friendship);
+}
+function addMsg(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who; d.textContent = text;
+  chat.appendChild(d);
+  requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+}
+const voiceSelect = document.getElementById('voice');
+voiceSelect.value = localStorage.getItem('piko-voice') || 'es-CO-SalomeNeural';
+voiceSelect.onchange = () => {
+  localStorage.setItem('piko-voice', voiceSelect.value);
+  speak('¡Hola, Dan! Así suena mi nueva voz. ¿Te gusta?');
+};
+
+let currentAudio = null;
+let continuousMode = false;
+let wakeWordMode = false;
+let awaitingCommand = false;
+let waitingReply = false;
+let isSpeaking = false;
+function maybeResumeListening() {
+  if ((continuousMode || wakeWordMode) && !waitingReply && !isSpeaking) {
+    setTimeout(() => window.startListening?.(), 350);
+  }
+}
+function browserSpeak(text) {
+  return new Promise((resolve) => {
+    try {
+      const u = new SpeechSynthesisUtterance(text.replace(/[*_#]/g, ''));
+      const voices = speechSynthesis.getVoices();
+      const femaleNames = ['paola', 'dalia', 'elvira', 'salome', 'helena',
+                           'sabina', 'laura', 'monica', 'lucia', 'female'];
+      u.voice = voices.find(v => v.lang.startsWith('es') &&
+        femaleNames.some(name => v.name.toLowerCase().includes(name)))
+        || voices.find(v => v.lang.startsWith('es')) || null;
+      u.lang = u.voice?.lang || 'es-ES'; u.rate = 1.0; u.pitch = 1.08;
+      u.onstart = () => pet.classList.add('speaking');
+      u.onend = () => { pet.classList.remove('speaking'); resolve(); };
+      u.onerror = () => { pet.classList.remove('speaking'); resolve(); };
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) { resolve(); /* sin voz, no pasa nada */ }
+  });
+}
+
+function speechChunks(text) {
+  // Frases cortas: la primera se sintetiza y suena enseguida mientras
+  // las demás se preparan, en vez de esperar el audio completo.
+  const clean = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const sentences = clean.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [clean];
+  const chunks = [];
+  for (const sentence of sentences) {
+    const s = sentence.trim();
+    if (!s) continue;
+    if (chunks.length && (chunks[chunks.length - 1] + ' ' + s).length <= 110) {
+      chunks[chunks.length - 1] += ' ' + s;
+    } else {
+      chunks.push(s);
+    }
+  }
+  return chunks;
+}
+
+async function fetchSpeech(text) {
+  const resp = await fetch(API_BASE + '/api/tts', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text, voice: voiceSelect.value})
+  });
+  if (!resp.ok) throw new Error('TTS no disponible');
+  return URL.createObjectURL(await resp.blob());
+}
+
+let speakToken = 0;
+async function speak(text) {
+  const token = ++speakToken;
+  let spokenAny = false;
+  isSpeaking = true;
+  window.stopListening?.();
+  try {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    speechSynthesis.cancel();
+    const chunks = speechChunks(text);
+    let nextUrlPromise = fetchSpeech(chunks[0]);
+    for (let i = 0; i < chunks.length; i++) {
+      const url = await nextUrlPromise;
+      if (!url) break;
+      if (token !== speakToken) { URL.revokeObjectURL(url); return; }
+      // Prefetch de la siguiente frase mientras suena la actual.
+      nextUrlPromise = i + 1 < chunks.length
+        ? fetchSpeech(chunks[i + 1]).catch(() => null) : null;
+      await new Promise((resolve, reject) => {
+        const audio = new Audio(url);
+        currentAudio = audio;
+        audio.onplay = () => { spokenAny = true;
+                               pet.classList.add('speaking'); };
+        audio.onended = () => {
+          if (currentAudio === audio) currentAudio = null;
+          URL.revokeObjectURL(url); resolve();
+        };
+        audio.onerror = (err) => {
+          if (currentAudio === audio) currentAudio = null;
+          URL.revokeObjectURL(url); reject(err);
+        };
+        audio.play().catch(reject);
+      });
+      if (token !== speakToken) return;
+    }
+  } catch (e) {
+    pet.classList.remove('speaking');
+    if (token === speakToken && !spokenAny) await browserSpeak(text);
+  } finally {
+    if (token === speakToken) {
+      isSpeaking = false;
+      pet.classList.remove('speaking');
+      maybeResumeListening();
+    }
+  }
+}
+
+fetch(API_BASE + '/api/state').then(r => r.json()).then(s => {
+  setFace(s.face); setBars(s);
+  document.getElementById('brain').textContent =
+    s.brain === 'GeminiBrain' ? 'cerebro: Gemini' : 'cerebro: modo prueba (sin clave)';
+  addMsg('¡Hola, Dan! Soy Piko. Pídeme algo: abrir un programa, buscar un archivo, leer una web…', 'pet');
+});
+
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.type === 'face') setFace(m.face);
+  if (m.type === 'reply') {
+    waitingReply = false;
+    setFace(m.face); setBars(m); addMsg(m.text, 'pet'); speak(m.text);
+  }
+};
+ws.onclose = () => { waitingReply = false; maybeResumeListening(); };
+
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  const text = input.value.trim(); if (!text) return;
+  waitingReply = true;
+  window.stopListening?.();
+  addMsg(text, 'me'); input.value = ''; ws.send(text);
+};
+
+const mic = document.getElementById('mic');
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Rec) {
+  let rec = null;
+  let listening = false;
+  let interimTimer = null;
+  let lastInterim = '';
+  let finalBuffer = '';
+  let restartTimer = null;
+
+
+  const statusEl = document.getElementById('listen-status');
+  function setListenStatus(text) { if (statusEl) statusEl.textContent = text; }
+  let vadStream = null, vadCtx = null, vadTimer = null, vadCooldown = 0;
+
+  async function ensureVad() {
+    if (vadStream) return true;
+    try {
+      vadStream = await navigator.mediaDevices.getUserMedia({audio: true});
+      vadCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = vadCtx.createMediaStreamSource(vadStream);
+      const analyser = vadCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.fftSize);
+      let loudSince = 0;
+      vadTimer = setInterval(() => {
+        if (!(wakeWordMode || continuousMode) || listening ||
+            waitingReply || isSpeaking || Date.now() < vadCooldown) {
+          loudSince = 0;
+          return;
+        }
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
+        const rms = Math.sqrt(sum / data.length);
+        if (rms > 0.035) {
+          if (!loudSince) loudSince = Date.now();
+          if (Date.now() - loudSince > 180) {
+            loudSince = 0;
+            setListenStatus('🎙️ Voz detectada, transcribiendo…');
+            window.startListening();
+          }
+        } else {
+          loudSince = 0;
+        }
+      }, 90);
+      return true;
+    } catch (e) {
+      setListenStatus('🎙️ Sin permiso de micrófono para la oreja: ' + e.name);
+      return false;
+    }
+  }
+
+  function stopVad() {
+    if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+    if (vadStream) { vadStream.getTracks().forEach(t => t.stop()); vadStream = null; }
+    if (vadCtx) { vadCtx.close(); vadCtx = null; }
+    setListenStatus('');
+  }
+
+  function handleFinal(rawText) {
+    let text = rawText.trim();
+    if (!text) return;
+    if (wakeWordMode && !awaitingCommand) {
+      if (/^(?:oye|hola|hey)?[,\s]*(piko|pico)[.!\s]*$/i.test(text)) {
+        awaitingCommand = true;
+        input.value = '';
+        addMsg('¿Sí, Dan? Te escucho. 🐣', 'pet');
+        speak('¿Sí, Dan? Te escucho.');
+        return;
+      }
+      const m = text.match(/^(?:oye|hola|hey)?[,\s]*(piko|pico)[,\s]+(.+)$/i);
+      if (!m) {
+        input.value = '';
+        setListenStatus('👂 Oí «' + text + '» pero no empezaba por «Piko».');
+        return;
+      }
+      text = m[2];
+    }
+    awaitingCommand = false;
+    input.value = text;
+    document.getElementById('form').requestSubmit();
+  }
+
+  function createRecognition() {
+    const r = new Rec();
+    r.lang = 'es-VE';
+    r.interimResults = true;
+    // En oreja/continua, sesión continua: no se corta a cada silencio
+    // (eso hacía parpadear el micrófono sin transcribir).
+    r.continuous = true;  // no cortar al usuario en la primera pausa
+    r.maxAlternatives = 1;
+
+    r.onstart = () => {
+      listening = true;
+      setListenStatus('🎙️ Escuchando…');
+      mic.classList.add('listening');
+      pet.classList.add('listening');
+      input.placeholder = awaitingCommand
+        ? 'Te escucho, Dan… dime'
+        : wakeWordMode && !continuousMode
+          ? 'Esperando que digas «Piko…»'
+          : 'Te escucho… habla ahora';
+    };
+    r.onresult = (e) => {
+      let interim = '', finalText = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const result = e.results[i];
+        if (result.isFinal) finalText += result[0].transcript;
+        else interim += result[0].transcript;
+      }
+      if (finalText.trim()) {
+        finalBuffer = (finalBuffer + ' ' + finalText).trim();
+      }
+      const heard = (finalBuffer + ' ' + interim).trim();
+      if (heard) {
+        setListenStatus('🎙️ Oyendo: «' + heard + '»');
+        input.value = heard;
+        // Enviar solo tras 2,8 s de silencio: deja terminar la frase.
+        clearTimeout(interimTimer);
+        interimTimer = setTimeout(() => {
+          const t = (finalBuffer + ' ' + interim).trim();
+          finalBuffer = '';
+          if (t) {
+            try { r.stop(); } catch (e) {}
+            listening = false;
+            mic.classList.remove('listening');
+            pet.classList.remove('listening');
+            handleFinal(t);
+          }
+        }, 2800);
+      }
+    };
+    r.onerror = (e) => {
+      setListenStatus('🎙️ Estado: ' + e.error);
+      if (e.error === 'aborted' || e.error === 'no-speech') return;
+      if (!continuousMode && !wakeWordMode) {
+        addMsg('No pude escucharte bien (' + e.error + '). Inténtalo otra vez.', 'pet');
+      }
+    };
+    r.onend = () => {
+      listening = false;
+      if (rec === r) rec = null;
+      mic.classList.remove('listening');
+      pet.classList.remove('listening');
+      input.placeholder = awaitingCommand
+        ? 'Te escucho, Dan… dime'
+        : wakeWordMode && !continuousMode
+          ? 'Esperando que digas «Piko…»'
+          : continuousMode
+            ? 'Conversación continua: te escucho…'
+            : 'Háblale a Piko… prueba «qué hora es» o «abre brave»';
+      if ((continuousMode || wakeWordMode) && !waitingReply && !isSpeaking) {
+        vadCooldown = Date.now() + 700;
+        setListenStatus(wakeWordMode && !continuousMode
+          ? '👂 Esperando que digas «Piko…»'
+          : '🔁 Esperando tu voz…');
+      }
+    };
+    return r;
+  }
+
+  window.startListening = () => {
+    if (listening || waitingReply || isSpeaking) return;
+    finalBuffer = '';
+    rec = createRecognition();
+    try { rec.start(); } catch (e) { rec = null; }
+  };
+  window.stopListening = () => {
+    clearTimeout(restartTimer);
+    if (rec && listening) { try { rec.stop(); } catch (e) {} }
+  };
+
+  mic.onclick = () => {
+    if (listening && !continuousMode && !wakeWordMode) {
+      window.stopListening();
+    } else {
+      speakToken++;
+      isSpeaking = false;
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      speechSynthesis.cancel();
+      pet.classList.remove('speaking');
+      window.stopListening();
+      setTimeout(() => window.startListening(), 250);
+    }
+  };
+
+  const wakeBtn = document.getElementById('wake');
+  wakeBtn.onclick = () => {
+    wakeWordMode = !wakeWordMode;
+    wakeBtn.textContent = wakeWordMode ? '👂 «Piko»: sí' : '👂 «Piko»: no';
+    wakeBtn.classList.toggle('on', wakeWordMode);
+    window.stopListening();
+    if (wakeWordMode) {
+      addMsg('👂 Activada: solo te respondo si empiezas diciendo «Piko».', 'pet');
+      ensureVad();
+      setListenStatus('👂 Esperando que digas «Piko…»');
+      setTimeout(() => { if (wakeWordMode) window.startListening(); }, 400);
+    } else if (continuousMode) {
+      ensureVad();
+    } else {
+      stopVad();
+    }
+  };
+
+  const contBtn = document.getElementById('continuous');
+  contBtn.onclick = () => {
+    continuousMode = !continuousMode;
+    contBtn.textContent = continuousMode ? '🔁 Continua: sí' : '🔁 Continua: no';
+    contBtn.classList.toggle('on', continuousMode);
+    window.stopListening();
+    if (continuousMode) {
+      addMsg('¡Modo conversación continua! Habla cuando quieras; yo respondo y vuelvo a escucharte. Toca el micrófono para interrumpirme.', 'pet');
+      ensureVad();
+      setListenStatus('🔁 Esperando tu voz…');
+    } else if (wakeWordMode) {
+      ensureVad();
+      setListenStatus('👂 Esperando que digas «Piko…»');
+    } else {
+      stopVad();
+    }
+  };
+} else {
+  mic.title = 'Este navegador no soporta reconocimiento de voz';
+  mic.onclick = () => addMsg('Tu navegador no deja escucharme todavía; escribe o prueba Chrome.', 'pet');
+}
+setInterval(() => {
+  if (pet.classList.contains('sleepy')) spawnParticles('💤', 1);
+}, 4000);
+document.addEventListener('mousemove', (e) => {
+  const r = pet.getBoundingClientRect();
+  const dx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / 220));
+  const dy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / 220));
+  pet.querySelectorAll('.expr').forEach(g => {
+    g.style.transform = `translate(${dx * 4}px, ${dy * 3}px)`;
+  });
+});
+const menuBtn = document.getElementById('menu-btn');
+const menu = document.getElementById('menu');
+menuBtn.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
+document.addEventListener('click', (e) => {
+  if (!menu.contains(e.target)) menu.classList.remove('open');
+});
+setInterval(() => {
+  document.getElementById('wave').classList.toggle('active',
+    pet.classList.contains('listening') ||
+    pet.classList.contains('speaking'));
+}, 250);
+let lastPetDown = 0;
+let dragTimer = null;
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest('button, select, input, #menu, #chat')) return;
+  if (!e.target.closest('header, #pet, #stage')) return;
+  const mini = document.body.classList.contains('mini');
+  const now = Date.now();
+  if (mini && now - lastPetDown < 450) {
+    // Doble clic en mini: abrir ventana, no arrastrar.
+    clearTimeout(dragTimer);
+    lastPetDown = 0;
+    toggleMini(false);
+    return;
+  }
+  lastPetDown = now;
+  // Pequeña espera para no comerse el doble clic en mini.
+  clearTimeout(dragTimer);
+  dragTimer = setTimeout(() => {
+    try {
+      window.__TAURI__?.window?.getCurrentWindow?.()?.startDragging();
+    } catch (err) { /* navegador: nada que arrastrar */ }
+  }, mini ? 220 : 0);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('mini')) {
+    toggleMini(false);
+  }
+});
+// Modo mini Clippy: solo Piko, clic para desplegar el chat.
+let savedSize = null;
+async function setWindowSize(w, hgt) {
+  try {
+    const win = window.__TAURI__?.window?.getCurrentWindow?.();
+    if (win) {
+      const LogicalSize = window.__TAURI__.dpi?.LogicalSize
+        || window.__TAURI__.window.LogicalSize;
+      await win.setSize(new LogicalSize(w, hgt));
+    }
+  } catch (e) { /* en navegador no hay ventana que encoger */ }
+}
+async function toggleMini(force) {
+  const mini = force !== undefined ? force
+    : !document.body.classList.contains('mini');
+  document.body.classList.toggle('mini', mini);
+  localStorage.setItem('piko-mini', mini ? '1' : '0');
+  if (mini) {
+    savedSize = [window.innerWidth, window.innerHeight];
+    await setWindowSize(190, 220);
+  } else if (savedSize) {
+    await setWindowSize(savedSize[0], savedSize[1]);
+  } else {
+    await setWindowSize(380, 560);
+  }
+}
+document.getElementById('mini-btn').onclick = () => toggleMini(true);
+let petDownAt = 0;
+pet.addEventListener('mousedown', () => { petDownAt = Date.now(); });
+pet.addEventListener('dblclick', () => {
+  if (document.body.classList.contains('mini')) toggleMini(false);
+});
+if (localStorage.getItem('piko-mini') === '1') toggleMini(true);
+// Recordatorios: avisar en voz alta cuando venzan.
+setInterval(async () => {
+  try {
+    const data = await (await fetch(API_BASE + '/api/recordatorios')).json();
+    for (const r of data.due || []) {
+      const msg = '¡Dan! Recordatorio: ' + r.text + ' ⏰';
+      addMsg(msg, 'pet');
+      speak(msg);
+    }
+  } catch (e) { /* servidor ocupado, reintenta luego */ }
+}, 20000);
+</script>
+</body>
+</html>
