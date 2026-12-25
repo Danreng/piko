@@ -30,7 +30,7 @@ que cualquiera pueda probarla en minutos.
 
 | Modo mini flotante |
 |---|
-| ![Modo mini flotante](docs/piko-mini.png) |
+| ![Modo mini flotante](docs/piko-mini-v2.png) |
 
 ## Qué hace
 
